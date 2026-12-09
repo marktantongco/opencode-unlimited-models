@@ -24,11 +24,17 @@ See [README.md](./README.md) for the full directory layout and architecture diag
 
 | Test | Command | What it validates |
 |---|---|---|
-| Quick E2E (~15s) | `bash test-e2e.sh --quick` | 6 layers (skips CF + G) |
-| Full E2E (~60s) | `bash test-e2e.sh` | All 8 layers |
+| Quick E2E (~15s) | `bash test-e2e.sh --quick` | All layers except CF + G |
+| Full E2E (~60s) | `bash test-e2e.sh` | All layers |
 | Contract (mock) | `bun run test:contract` | 9/9 assertions C1-C9 |
 | Contract (real) | `bun run test:contract-real` | 9/9 against live opencode Console |
-| Plugin unit tests | `bun run test:plugin` | 7/7 reconcile tests |
+| Plugin unit tests | `bun run test:plugin` | 9/9 reconcile tests |
+| Go proxy tests | `bun run test:go` | `go vet` + unit tests for opencode-egress-router |
+| browser-search unit tests | `bun run test:bs-unit` | URL validation + sandbox |
+| browser-search audit | `bun run bs:audit` | Hash, lockfile, key and dependency checks |
+| Secret scan | `bun run audit:secrets` | Tracked files, leaked key patterns |
+| Zen gateway tests | `bun run test:zen` | 25 unit tests (sub-converter + relay) |
+| Doc count guard | `bun run audit:counts` | Doc counts vs test/check source |
 | Selftest | `bun run test:selftest` | Assertion engine validates PASS/FAIL fixtures |
 | Smoke | `bun run test:smoke` | Mock gateway boots, auth enforced |
 

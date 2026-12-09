@@ -9,6 +9,7 @@ keys/*.p12
 node_modules/
 __pycache__/
 opencode-proxy/opencode-egress-router
+cf-worker-proxy/.wrangler/
 .git/
 *.log
 config/opencode.json.bak-*

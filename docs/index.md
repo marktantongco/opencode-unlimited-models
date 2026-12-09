@@ -43,7 +43,7 @@ Full documentation for the opencode-unlimited-models v15.2.0 stack. Each link be
 - `bash verify-oc-proxy.sh` — Layer P (8 assertions)
 - `bash verify-browser-search.sh` — Layer W (6 assertions)
 - `bash benchmark-layer-w.sh` — Layer W performance baselines
-- `bash test-e2e.sh` — 8-path end-to-end
+- `bash test-e2e.sh` — end-to-end
 - [.github/workflows/test.yml](../.github/workflows/test.yml) — CI: 4 jobs + daily 03:30 UTC schedule
 
 ## Examples
