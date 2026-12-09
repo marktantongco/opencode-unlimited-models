@@ -12,7 +12,8 @@
 #     OCI_CLI_USER         ocid1.user.oc1..
 #     OCI_CLI_FINGERPRINT  xx:xx:...
 #     OCI_CLI_KEY_FILE     path to the PRIVATE PEM (the "key_file" config entry)
-#     OCI_CLI_PASSPHRASE   PEM pass phrase (only if the key is encrypted)
+#     OCI_CLI_PASSPHRASE   PEM pass phrase (only if the key is encrypted;
+#                          OR15: empty is valid for an unencrypted key)
 #     OCI_CLI_REGION       e.g. ap-singapore-1 (ruling OR11)
 #   The PEM itself cannot be reconstructed from a config paste — if
 #   OCI_CLI_KEY_FILE is unset, only --check mode works (ruling OR12).
@@ -59,7 +60,7 @@ if [ "${1:-}" = "--check" ]; then
   chk "OCI_CLI_FINGERPRINT set"      '[ -n "${OCI_CLI_FINGERPRINT:-}" ]'
   chk "OCI_CLI_REGION set (OR11)"    '[ -n "${OCI_CLI_REGION:-}" ]'
   chk "OCI_CLI_KEY_FILE set+readable (OR12)" '[ -n "${OCI_CLI_KEY_FILE:-}" ] && [ -r "${OCI_CLI_KEY_FILE}" ]'
-  chk "OCI_CLI_PASSPHRASE set (OR13)" '[ -n "${OCI_CLI_PASSPHRASE:-}" ]'
+  chk "OCI_CLI_PASSPHRASE set OR unencrypted key (OR15)" '[ -n "${OCI_CLI_PASSPHRASE:-}" ] || { [ -n "${OCI_CLI_KEY_FILE:-}" ] && openssl pkey -in "${OCI_CLI_KEY_FILE}" -passin pass: -noout >/dev/null 2>&1; }'
   chk "SSH public key readable"      '[ -r "'"$SSH_PUBKEY_FILE"'" ]'
   echo "[stage-a] --check: $PASS pass, $FAIL fail"
   [ "$FAIL" -eq 0 ]
@@ -108,7 +109,7 @@ IGW_OCID=$(oci network internet-gateway list --compartment-id "$COMPARTMENT_ID" 
   --vcn-id "$VCN_OCID" --query 'data[0].id' --raw-output 2>/dev/null || true)
 if [ -z "$IGW_OCID" ]; then
   IGW_OCID=$(oci network internet-gateway create --compartment-id "$COMPARTMENT_ID" \
-    --vcn-id "$VCN_OCID" --display-name "oc-proxy-igw" --enabled true \
+    --vcn-id "$VCN_OCID" --display-name "oc-proxy-igw" --is-enabled true \
     --query 'data.id' --raw-output)
   log "  created IGW $IGW_OCID"
 fi
@@ -138,8 +139,8 @@ for P in "${SUBNET_PORTS[@]}"; do
   FIRST=0
 done
 INGRESS_JSON+="]"
-SL_OCID=$(oci network security-list list --compartment-id "$COMPARTMENT_ID" \
-  --subnet-id "$SUBNET_OCID" --query 'data[0].id' --raw-output 2>/dev/null || true)
+SL_OCID=$(oci network subnet get --subnet-id "$SUBNET_OCID" \
+  --query 'data."security-list-ids"[0]' --raw-output 2>/dev/null || true)
 [ -n "$SL_OCID" ] || SL_OCID=$(oci network security-list list --compartment-id "$COMPARTMENT_ID" \
   --vcn-id "$VCN_OCID" --display-name "Default Security List" --query 'data[0].id' --raw-output)
 # merge with existing rules (idempotent: fetch, append missing ports)

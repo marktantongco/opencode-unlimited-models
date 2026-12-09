@@ -198,6 +198,8 @@ The `GATEWAY_API_KEY` (printed once by the script) is set as a Coolify-managed e
 | OR12 | A config-file paste (user OCID + fingerprint + tenancy + region + pass phrase) is enough to sign OCI API requests | OCI request signing REQUIRES the private PEM (`key_file`). Without the `.pem` file, the config alone is inert — every API call fails auth | Stage A automation reads `OCI_CLI_KEY_FILE` from env; `--check` mode reports the missing PEM explicitly. Blocked until `keys/admin_key.pem` is provided |
 | OR13 | PEM keys are unencrypted by default | The operator's PEM is passphrase-encrypted (`pass_phrase` entry present in config) | Stage A script passes `OCI_CLI_PASSPHRASE` at runtime; the pass phrase is NEVER written to disk or committed |
 | OR14 | Chat-pasted credentials can be reused indefinitely | OCI console password, auth token, and customer secret key were pasted into chat during config handoff — they must be treated as exposed | Post-execution: rotate the OCI account password, revoke + reissue the auth token and customer secret key (OCI Console → Identity → User → Auth Tokens / Customer Secret Keys) |
+| OR15 | `OCI_CLI_PASSPHRASE` must be non-empty | The replacement API-signing key was generated **passphrase-free** in the operator sandbox (private half never leaves the machine, never enters chat — better than the OR14-exposed flow); an empty passphrase is valid for an unencrypted PKCS#8 PEM | Stage A `--check` passes when the passphrase is empty **and** `openssl pkey -passin pass:` parses the key without one; env-only credential discipline unchanged |
+| OR16 | OCI CLI flags are stable across versions | CLI 3.98.0: `internet-gateway create` takes `--is-enabled` (NOT `--enabled`), and `security-list list` has no `--subnet-id` — resolve the list via `subnet get → "security-list-ids"[0]`. Unknown flags exit **2 silently** inside `$( )` under `set -e` | Stage A script fixed 2026-12-09; always smoke-test each `oci` call once outside the substitution so usage errors are visible |
 
 **Pre-execution confidence:** high on Coolify (Apache-2.0, well-documented API). Medium on Oracle specifics (capacity and signup are time-dependent; documented as caveats). Live execution may surface additional rulings; the script's logging is designed to surface them in the `poll N` lines and `WARNING:` banners.
 
@@ -459,3 +461,38 @@ operator vault). A wrong user OCID yields
 `NotAuthorizedOrNotFound` on the first signed call — resolve by running
 `oci iam user get --user-id <ocid>` as step 0 of the first Stage A run
 and keeping the OCID that returns 200. No operational impact until then.
+
+### 2026-12-09 — Stage A live run: networking DONE, launch blocked on capacity (OR2)
+
+First authenticated run with the new passphrase-free API key (**OR15**).
+All OCIDs below are masked per this runbook's public policy.
+
+**Passed:** auth smoke test (`oci iam user get` → 200) — resolves the
+OCID discrepancy above: variant A (`…odz5rnj5yf5…`) is the correct one.
+The new key is registered with fingerprint `be:75:09:9f:…:43:c4`
+(public info — derived from `keys/admin_key.pub`). `--check` 8/8.
+
+**Created (persisted, idempotent on re-run):**
+
+- VCN `oc-proxy-vcn` (10.20.0.0/16) + Internet Gateway `oc-proxy-igw` + public subnet, route 0.0.0.0/0 → IGW
+- Ingress opened on the Default Security List: TCP 22 / 80 / 443 / 8000 / 7860 / 8080 / 9377 (**OR9**)
+
+**Blocked:** `launch_instance` → first call hit `429 TooManyRequests`
+(tenant launch rate-limit), then **5× `OutOfHostCapacity`** in
+`AP-SINGAPORE-1-AD-1` (the region's ONLY AD — no cross-AD fallback,
+and Always Free A1 is home-region-only, so no cross-region fallback
+either). Observed over ~14 min at 2026-12-09 11:49–12:04 UTC.
+
+**Mitigations in place:**
+
+1. `scripts/stage-a-launch-retry.sh` — focused launcher with 429
+   backoff (the main script's retry loop only matched capacity errors,
+   which the 429 masked), reuses an existing instance if present.
+2. Scheduled retry every 30 min (job `oci-stage-a-capacity-retry`):
+   runs the launcher, and on success reports instance OCID + public IP
+   and deletes itself. This completes Stage A unattended when a
+   capacity window opens (typically off-peak SG time).
+
+**Two script bugs fixed in this run (OR16):** `--enabled` →
+`--is-enabled` (internet-gateway create), `security-list list
+--subnet-id` → `subnet get "security-list-ids"[0]`.
