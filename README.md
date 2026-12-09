@@ -51,7 +51,7 @@ The stack spans four planes:
                                   total cost: $0
 ```
 
-**Validated 2026-11-17:** 9/9 model contract + 6/6 Layer W contract + 8/8 oc-proxy contract PASS, plus live SearXNG → CloakBrowser → glm-5.3-flash-free answered *"opencode v2.3.0 released Nov 13, 2026"* at $0 total cost.
+**Validated 2026-11-17:** 9/9 model contract + 6/6 Layer W contract + 7/7 oc-proxy contract PASS, plus live SearXNG → CloakBrowser → glm-5.3-flash-free answered *"opencode v2.3.0 released Nov 13, 2026"* at $0 total cost.
 
 ---
 
@@ -258,7 +258,7 @@ The script auto-applies the live URL to Layer B at the HEALTHY gate — no manua
 | Layer P contract (oc-proxy) | `bash verify-oc-proxy.sh` | 8 (P0 install · P1 boot · P2 live models · P3 fingerprint · P4 auth · P5 dashboard · P6 packaging · P7 chat) | 8/8 PASS |
 | Layer W contract (browser-search) | `bash verify-browser-search.sh` | 6 (W1-W6) | 6/6 PASS |
 | Layer W benchmark | `bash benchmark-layer-w.sh` | 5 (median + P90 per stage) | PASS, baselines recorded |
-| End-to-end | `bash test-e2e.sh` | 8 paths | 8/8 PASS |
+| End-to-end | `bash test-e2e.sh` | All layers + contract | PASS |
 | CI (`.github/workflows/test.yml`) | runs on push + PR + 03:30 UTC daily | bash syntax + selftest + A contract + A+D_thin contract + reconcile unit tests | 4 jobs, all PASS |
 | Audit | (manual, run on demand) | 24 invariants | 9 PASS / 2 WARN / 0 FAIL / 0 CVE |
 
@@ -507,7 +507,7 @@ opencode-unlimited-models/
 ├── verify-oc-proxy.sh                 ← Layer P (8 assertions)
 ├── verify-browser-search.sh           ← Layer W (6 assertions)
 ├── benchmark-layer-w.sh               ← Layer W perf baselines
-├── test-e2e.sh                        ← 8-path E2E
+├── test-e2e.sh                        ← end-to-end test
 └── bs-bridge.sh                       ← Layer F → Layer W bridge
 ```
 

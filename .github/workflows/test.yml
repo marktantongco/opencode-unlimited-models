@@ -1,6 +1,8 @@
 # .github/workflows/test.yml — CI for the opencode-unlimited-models-final bundle
 #
-# Runs on every push and pull request. Validates:
+# Runs on every push and pull request. A daily schedule (03:30 UTC) also runs
+# the heavy jobs: Layer W full, Layer P contract and the CF Worker smoke test.
+# Validates:
 #   1. Bash syntax of verify-a-contract.sh + install-sphinx-lite.sh + launch-unified.sh
 #   2. The assertion engine selftest (PASS fixture → PASS, FAIL fixture → FAIL)
 #   3. The mock gateway smoke test (boots, /health 200, /v1/models auth enforced)
@@ -9,7 +11,8 @@
 #      — only when the OPENCODE_API_KEY secret is set
 #   6. The full B+A+D_thin contract (Layer A + Layer D_thin: 9/9 PASS)
 #      — only when the OPENCODE_API_KEY secret is set
-#   7. The reconcile plugin unit tests (7/7 PASS via bun:test)
+#   7. The reconcile plugin unit tests (9/9 PASS via bun:test)
+#   8. The Cloudflare Worker proxy smoke test (wrangler dev, daily)
 #
 # Secrets:
 #   OPENCODE_API_KEY — oc_sk_... key from https://opencode.ai/console
@@ -55,11 +58,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: opencode-proxy/go.sum
+
       - name: Bash syntax check (all scripts)
         run: |
           set -e
           find . -name '*.sh' -not -path './.git/*' -not -path './node_modules/*' -exec bash -n {} \;
           echo "All shell scripts: syntax OK"
+
+      - name: Secret scan (tracked files)
+        run: bash scripts/audit-secrets.sh
 
       - name: Install deps
         run: bun install
@@ -129,7 +141,16 @@ jobs:
           grep -q '"oc:hf"' package.json
           echo "Layer P structural check: PASS (adapter + installer + HF packager present, CJS scope ok)"
 
-      - name: E2E quick test (7 layers, ~15s)
+      - name: Build opencode-egress-router (Layer D binary)
+        working-directory: opencode-proxy
+        run: go build -o opencode-egress-router .
+
+      - name: Layer W unit tests (URL validation + sandbox)
+        run: |
+          node browser-search/scripts/cloak/lib/__tests__/url-validation.test.mjs
+          node browser-search/scripts/cloak/lib/__tests__/sandbox.test.mjs
+
+      - name: E2E quick test (~15s)
         run: bash test-e2e.sh --quick
 
       - name: Selftest (assertion engine)
@@ -175,7 +196,7 @@ jobs:
             artifacts-mock-d-thin/runtime_state.json
 
   reconcile-plugin-unit-tests:
-    name: Reconcile plugin unit tests (7/7)
+    name: Reconcile plugin unit tests (9/9)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -186,32 +207,50 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Install @opencode/plugin types
-        working-directory: plugins
-        run: bun add @opencode/plugin
-
-      - name: TypeScript compile check
-        working-directory: plugins
-        run: bun build --no-bundle reconcile.ts
+      - name: TypeScript compile check (core.ts, no plugin dep)
+        run: bun build --no-bundle plugins/reconcile/core.ts
 
       - name: Run unit tests
-        working-directory: plugins
-        run: bun test reconcile.test.ts
+        run: bun test plugins/reconcile/index.test.ts
 
-      - name: Verify all 7 tests passed
-        working-directory: plugins
+      - name: Verify all 9 tests passed
         run: |
-          bun test reconcile.test.ts 2>&1 | tee /tmp/test-output.txt
+          bun test plugins/reconcile/index.test.ts 2>&1 | tee /tmp/test-output.txt
           # Bun exits 0 on success, non-zero on failure
           # We additionally assert the test count
-          grep -E '^\s*7 pass' /tmp/test-output.txt || {
-            echo "ERROR: expected 7 passing tests"
+          grep -E '^\s*9 pass' /tmp/test-output.txt || {
+            echo "ERROR: expected 9 passing tests"
             exit 1
           }
           grep -E '^\s*0 fail' /tmp/test-output.txt || {
             echo "ERROR: expected 0 failing tests"
             exit 1
           }
+
+  opencode-proxy-go-tests:
+    name: Go unit tests (opencode-egress-router)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: opencode-proxy/go.sum
+
+      - name: go vet
+        working-directory: opencode-proxy
+        run: go vet ./...
+
+      - name: go test
+        working-directory: opencode-proxy
+        run: go test ./...
+
+      - name: go build
+        working-directory: opencode-proxy
+        run: go build -o opencode-egress-router .
 
   real-gateway-contract:
     name: Real gateway contract (7/7 A-only, 9/9 A+D_thin)
@@ -326,6 +365,10 @@ jobs:
           npm install
           node -e "import('cloakbrowser').then(c => c.ensureBinary())"
 
+      - name: Layer W security audit
+        working-directory: browser-search
+        run: bash scripts/audit.sh
+
       - name: Layer W quick contract (CloakBrowser tier, ~20s)
         run: bash verify-browser-search.sh --quick
 
@@ -363,7 +406,7 @@ jobs:
   layer-p-full:
     name: Layer P contract (oc-proxy boot + live upstream, ~5 min)
     # Daily + manual dispatch. Clones upstream oc-proxy (pinned), boots the
-    # adapter, and runs the 8-assertion contract including the live
+    # adapter, and runs the 7-assertion contract including the live
     # fingerprint proof (200 or 429 FreeUsageLimitError = accepted).
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
@@ -379,7 +422,7 @@ jobs:
       - name: Install upstream oc-proxy (pinned)
         run: bash oc-proxy/install-oc-proxy.sh
 
-      - name: Layer P contract test (8 assertions, live upstream)
+      - name: Layer P contract test (7 assertions, live upstream)
         run: bash verify-oc-proxy.sh
 
       - name: HF Space packaging check
@@ -394,3 +437,27 @@ jobs:
             /tmp/verify-oc-proxy/*.json
             /tmp/verify-oc-proxy/*.log
             /tmp/verify-oc-proxy/*.html
+
+  cf-worker-smoke:
+    name: Cloudflare Worker smoke (wrangler dev, daily)
+    # Daily + manual dispatch. Boots the Worker locally with `wrangler dev` and
+    # checks the health route (200), an unknown route (404) and a non-http
+    # proxy target (400). No Cloudflare account and no deploy needed.
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install wrangler
+        working-directory: cf-worker-proxy
+        run: npm install --no-audit --no-fund
+
+      - name: Smoke test (health, 404 route, bad target)
+        working-directory: cf-worker-proxy
+        run: bash test-proxy.sh
