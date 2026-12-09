@@ -200,6 +200,7 @@ The `GATEWAY_API_KEY` (printed once by the script) is set as a Coolify-managed e
 | OR14 | Chat-pasted credentials can be reused indefinitely | OCI console password, auth token, and customer secret key were pasted into chat during config handoff — they must be treated as exposed | Post-execution: rotate the OCI account password, revoke + reissue the auth token and customer secret key (OCI Console → Identity → User → Auth Tokens / Customer Secret Keys) |
 | OR15 | `OCI_CLI_PASSPHRASE` must be non-empty | The replacement API-signing key was generated **passphrase-free** in the operator sandbox (private half never leaves the machine, never enters chat — better than the OR14-exposed flow); an empty passphrase is valid for an unencrypted PKCS#8 PEM | Stage A `--check` passes when the passphrase is empty **and** `openssl pkey -passin pass:` parses the key without one; env-only credential discipline unchanged |
 | OR16 | OCI CLI flags are stable across versions | CLI 3.98.0: `internet-gateway create` takes `--is-enabled` (NOT `--enabled`), and `security-list list` has no `--subnet-id` — resolve the list via `subnet get → "security-list-ids"[0]`. Unknown flags exit **2 silently** inside `$( )` under `set -e` | Stage A script fixed 2026-12-09; always smoke-test each `oci` call once outside the substitution so usage errors are visible |
+| OR17 | Credential material under `~/` (e.g. `~/.oci`, `~/.ssh`) persists between operator sessions | The operator sandbox is **recycled between sessions** — only `/home/z/my-project/` survives. The 2026-12-09 recycle wiped both `~/.oci` (API signing key + CLI env) and `~/.ssh` (VM key private half); private halves are unrecoverable from published public halves | All private key material now persists at `keys-local/` (mode 0600) inside the persistent tree; public halves stay in the repo's `keys/`. Keys regenerated + republished 2026-12-09 (see ops log) |
 
 **Pre-execution confidence:** high on Coolify (Apache-2.0, well-documented API). Medium on Oracle specifics (capacity and signup are time-dependent; documented as caveats). Live execution may surface additional rulings; the script's logging is designed to surface them in the `poll N` lines and `WARNING:` banners.
 
@@ -496,3 +497,39 @@ either). Observed over ~14 min at 2026-12-09 11:49–12:04 UTC.
 **Two script bugs fixed in this run (OR16):** `--enabled` →
 `--is-enabled` (internet-gateway create), `security-list list
 --subnet-id` → `subnet get "security-list-ids"[0]`.
+
+### 2026-12-09 — Sandbox recycle wiped `~/.oci` + `~/.ssh`; VM SSH keypair rotated (OR17)
+
+Discovery while re-verifying the publish state: the sandbox had been
+recycled between sessions, and only `/home/z/my-project/` survives —
+`~/.oci/` (passphrase-free API signing key, CLI env) and `~/.ssh/`
+(the VM key's private half) were both gone (OR17). Consequences and
+remediation:
+
+- **VM SSH keypair rotated.** The private half of the published
+  `keys/oracle_free_id_ed25519.pub` was unrecoverable (by design — it
+  never leaves the machine), so a fresh passphrase-free ed25519 pair
+  was generated (OR15) and the new public half republished (commit
+  `916d63d`, release assets rebuilt). Fingerprints (public info,
+  derived from the public half): MD5
+  `c8:bd:22:1a:f3:2e:11:79:e2:c9:8a:23:7e:a2:2b:50`;
+  SHA256 `rx85zf5wud3RrnCtuwLqX7JBpQzV338+wSYKiHSmQqQ`.
+  The private half now persists at `keys-local/` (0600) inside the
+  persistent tree — no more `~/.ssh`-only copies.
+- **Launch readiness unchanged.** The Stage A launcher injects the
+  public half from the staging tree, which now matches the private key
+  the operator holds. Post-launch access:
+  `ssh -i keys-local/oracle_free_id_ed25519 ubuntu@<vm-ip>` — Oracle
+  Ubuntu images use `ubuntu`, not `opc` (Oracle Linux uses `opc`).
+- **Stage A retry still auth-blocked (OR12).** The API signing key's
+  private half (`admin_key.pem`) is NOT recoverable from its published
+  public half; the registered fingerprint `be:75:09:9f:…:43:c4` is
+  inert without the PEM. Recovery path: generate a fresh signing
+  keypair, register the new public half in OCI Console → API Keys,
+  and re-provision the PEM + user/tenancy OCIDs to the sandbox before
+  `oci-stage-a-capacity-retry` can authenticate. Until then the
+  scheduled job fails at env setup (`OCI_CLI_TENANCY` unset).
+- **PAT rotation (OR14) advanced.** A fresh GitHub PAT replaced the
+  chat-exposed one and validated for both read and write (this delta).
+  All three superseded chat-exposed PATs remain **pending revocation**
+  by the operator (GitHub → Settings → Developer settings → Tokens).
