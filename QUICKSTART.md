@@ -75,7 +75,7 @@ bash test-e2e.sh --layer contract    # only the 9/9 contract test
 | `bun run bs:fetch <url>` | Fetch a URL via Layer F proxy (or direct) | varies |
 | `bun run oc:install` | Clone upstream oc-proxy into oc-proxy/upstream/ | ~5s |
 | `bun run oc:dev` | Serve Layer P on :7860 (HF convention) | — |
-| `bun run oc:test` | Layer P contract (8 assertions, live upstream) | ~30s |
+| `bun run oc:test` | Layer P contract (7 assertions, live upstream) | ~30s |
 | `bun run oc:hf` | Assemble ready-to-push HF Space in dist/ | ~2s |
 | `bun run example:layer-w` | SearXNG + CloakBrowser + free model answer | ~15s |
 | `bun run example:layer-w-compare` | Compare free vs paid model on same research | ~20s |

@@ -47,7 +47,7 @@ this stack does **not** redistribute its code. What ships in the tarball:
 - `oc-proxy/make-hf-space.sh` — assembles `dist/oc-proxy-hf-space/`, a complete
   ready-to-push HF Space (Dockerfile, README frontmatter, upstream code, adapter)
 - `oc-proxy/package.json` — CommonJS scope (upstream handlers use `require`)
-- `verify-oc-proxy.sh` (stack root) — Layer P contract test (8 assertions)
+- `verify-oc-proxy.sh` (stack root) — Layer P contract test (7 assertions)
 
 ## Install
 

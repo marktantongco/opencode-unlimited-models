@@ -57,6 +57,10 @@ check test-e2e.sh "($CONTRACT/$CONTRACT assertions)"
 check README.md "$LAYER_W/$LAYER_W Layer W contract"
 check README.md "$OC_PROXY/$OC_PROXY oc-proxy contract"
 check .github/workflows/test.yml "Layer P contract test ($OC_PROXY assertions"
+check README.md "Layer P ($OC_PROXY assertions)"
+check QUICKSTART.md "Layer P contract ($OC_PROXY assertions, live upstream)"
+check docs/index.md "Layer P ($OC_PROXY assertions)"
+check oc-proxy/README-STACK.md "Layer P contract test ($OC_PROXY assertions)"
 
 if (( fail > 0 )); then
   echo "[doc-counts] $fail stale claim(s). Update the docs or the code."

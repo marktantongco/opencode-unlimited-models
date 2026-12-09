@@ -62,7 +62,7 @@ git clone https://github.com/marktantongco/opencode-unlimited-models.git
 cd opencode-unlimited-models
 bun install                            # ~10s
 bash setup.sh --no-sphinx              # 5-step setup, ~30s, ends with 9/9 PASS
-bun run test:e2e --quick               # 6-layer E2E test, ~15s
+bun run test:e2e --quick               # quick E2E test, ~15s
 bun run example:layer-w                # live: search → render → answer at $0
 ```
 
@@ -205,7 +205,7 @@ git clone https://github.com/marktantongco/opencode-unlimited-models.git
 cd opencode-unlimited-models
 bun install
 bash setup.sh --no-sphinx      # ~30 seconds, ends with 9/9 contract PASS
-bun run test:e2e --quick       # 6-layer E2E
+bun run test:e2e --quick       # quick E2E
 ```
 
 What `setup.sh` does:
@@ -259,7 +259,7 @@ The script auto-applies the live URL to Layer B at the HEALTHY gate — no manua
 | Layer W contract (browser-search) | `bash verify-browser-search.sh` | 6 (W1-W6) | 6/6 PASS |
 | Layer W benchmark | `bash benchmark-layer-w.sh` | 5 (median + P90 per stage) | PASS, baselines recorded |
 | End-to-end | `bash test-e2e.sh` | All layers + contract | PASS |
-| CI (`.github/workflows/test.yml`) | runs on push + PR + 03:30 UTC daily | bash syntax + selftest + A contract + A+D_thin contract + reconcile unit tests | 4 jobs, all PASS |
+| CI (`.github/workflows/test.yml`) | runs on push + PR + 03:30 UTC daily | syntax, selftest, contracts, reconcile, zen, Go, secret/count/page guards, CF smoke | 8 jobs (2 daily), all PASS |
 | Audit | (manual, run on demand) | 24 invariants | 9 PASS / 2 WARN / 0 FAIL / 0 CVE |
 
 ---
@@ -302,7 +302,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for the full per-version diff log.
 
 The full docs site (this README + INSTALL + QUICKSTART + CHANGELOG + Layer W/P reports + deploy guides) is published at:
 
-**https://imarkytanky.github.io/opencode-unlimited-models/**
+**https://marktantongco.github.io/opencode-unlimited-models/**
 
 It's built from the markdown in this repo using GitHub Pages with Jekyll (default GitHub Pages theme — minimal config, zero build pipeline).
 
@@ -404,7 +404,7 @@ DESIGN PRINCIPLES:
 
 REPRODUCES: opencode-unlimited-models v13.0.0
 SOURCE:     https://github.com/marktantongco/opencode-unlimited-models
-DOCS:       https://imarkytanky.github.io/opencode-unlimited-models/
+DOCS:       https://marktantongco.github.io/opencode-unlimited-models/
 LAST VALIDATED: 2026-11-17, 24/24 assertions PASS, $0 model cost
 ```
 
@@ -504,7 +504,7 @@ opencode-unlimited-models/
 │   └── test.yml                       ← 4 CI jobs + daily 03:30 UTC
 │
 ├── verify-a-contract.sh               ← Layer A + D_thin (9 assertions)
-├── verify-oc-proxy.sh                 ← Layer P (8 assertions)
+├── verify-oc-proxy.sh                 ← Layer P (7 assertions)
 ├── verify-browser-search.sh           ← Layer W (6 assertions)
 ├── benchmark-layer-w.sh               ← Layer W perf baselines
 ├── test-e2e.sh                        ← end-to-end test
