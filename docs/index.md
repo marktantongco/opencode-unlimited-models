@@ -40,7 +40,7 @@ Full documentation for the opencode-unlimited-models v15.2.0 stack. Each link be
 
 - `bash verify-a-contract.sh` — Layer A + D_thin (9 assertions)
 - `bash oc-proxy/keep-warm.sh --status` — Layer P keep-warm pinger (install/remove/one-shot)
-- `bash verify-oc-proxy.sh` — Layer P (8 assertions)
+- `bash verify-oc-proxy.sh` — Layer P (7 assertions)
 - `bash verify-browser-search.sh` — Layer W (6 assertions)
 - `bash benchmark-layer-w.sh` — Layer W performance baselines
 - `bash test-e2e.sh` — end-to-end

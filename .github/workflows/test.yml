@@ -77,6 +77,9 @@ jobs:
       - name: Doc test-count guard
         run: bash scripts/check-doc-counts.sh
 
+      - name: Pages config guard
+        run: bash scripts/check-pages-config.sh
+
       - name: Install deps
         run: bun install
 
