@@ -33,6 +33,8 @@ See [README.md](./README.md) for the full directory layout and architecture diag
 | browser-search unit tests | `bun run test:bs-unit` | URL validation + sandbox |
 | browser-search audit | `bun run bs:audit` | Hash, lockfile, key and dependency checks |
 | Secret scan | `bun run audit:secrets` | Tracked files, leaked key patterns |
+| Zen gateway tests | `bun run test:zen` | 25 unit tests (sub-converter + relay) |
+| Doc count guard | `bun run audit:counts` | Doc counts vs test/check source |
 | Selftest | `bun run test:selftest` | Assertion engine validates PASS/FAIL fixtures |
 | Smoke | `bun run test:smoke` | Mock gateway boots, auth enforced |
 

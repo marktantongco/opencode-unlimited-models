@@ -13,6 +13,7 @@
 #      — only when the OPENCODE_API_KEY secret is set
 #   7. The reconcile plugin unit tests (9/9 PASS via bun:test)
 #   8. The Cloudflare Worker proxy smoke test (wrangler dev, daily)
+#   9. The zen-unlimited unit tests (sub-converter + relay helpers)
 #
 # Secrets:
 #   OPENCODE_API_KEY — oc_sk_... key from https://opencode.ai/console
@@ -72,6 +73,9 @@ jobs:
 
       - name: Secret scan (tracked files)
         run: bash scripts/audit-secrets.sh
+
+      - name: Doc test-count guard
+        run: bash scripts/check-doc-counts.sh
 
       - name: Install deps
         run: bun install
@@ -226,6 +230,22 @@ jobs:
             echo "ERROR: expected 0 failing tests"
             exit 1
           }
+
+  zen-unlimited-unit-tests:
+    name: Zen-unlimited unit tests (25)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Unit tests (sub-converter + relay helpers, no deps)
+        working-directory: zen-unlimited-linux
+        run: node --test tests/*.test.ts
 
   opencode-proxy-go-tests:
     name: Go unit tests (opencode-egress-router)
