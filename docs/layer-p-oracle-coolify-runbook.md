@@ -438,3 +438,24 @@ After first live execution:
 - After Layer W is live, configure oc-proxy to talk to SearXNG/Camofox over `localhost` (§8 "Wire them together")
 
 The three-provider rotation is complete when all three slots report `live: true` in `config/opencode.json`. At that point, the stack survives any single free-tier platform killing its free tier — Northflank dies, fall through to Render; Render dies, fall through to Oracle+Coolify; the upstream pin guarantees the same SHA across all three.
+
+## Operations log
+
+### 2026-12-09 — OCI credential re-paste (status unchanged)
+
+The operator re-pasted the OCI config (user/tenancy OCIDs, region
+`ap-singapore-1`, fingerprint `b1:44:df:…`, pass phrase, auth token,
+customer secret key). Per **OR12** the private PEM is still absent
+(`key_file=keys/admin_key.pem # TODO` in the paste itself) — Stage A
+remains **7/8** and cannot sign requests. Additions now on hand:
+
+- auth token + customer secret key (both chat-exposed → rotation-due per **OR14**)
+- pass phrase confirmed identical to the 12-01 paste (env-only `OCI_CLI_PASSPHRASE`, **OR13**)
+
+New finding: the user OCID differs by one character between the two
+pastes (variant A `…odz5rnj5yf5…` vs variant B `…odz5rnjll5yf5…`;
+full values withheld from this public runbook — they are in the
+operator vault). A wrong user OCID yields
+`NotAuthorizedOrNotFound` on the first signed call — resolve by running
+`oci iam user get --user-id <ocid>` as step 0 of the first Stage A run
+and keeping the OCID that returns 200. No operational impact until then.

@@ -50,6 +50,30 @@ skill and wired to the oc-proxy LLM backend chain:
   verification, with gateway-source URLs, the 401/429 PASS rule,
   troubleshooting map and security checklist); indexed in `docs/index.md`.
 
+### Published to GitHub (2026-12-09)
+
+- Canonical repository: `marktantongco/opencode-unlimited-models` (public).
+  Stale `Imarkytanky/opencode-unlimited-models` links canonicalized in
+  `docs/index.md`, `docs/copy-ready-prompt.md` and `_config.yml`. Operational
+  links to `Imarkytanky/oc-proxy-northflank-dist` (Render/Northflank deploy
+  source) are intentionally unchanged — that repo lives there.
+- Release **v15.2.0** tagged with prepackaged `tar.gz` + `zip` (+ sha256)
+  archives for download. Archive contents are byte-identical to the repo
+  tree of the same tag; `.gitignore`d material is excluded (private keys,
+  `config/opencode.json.bak-*`, `__pycache__/`, `wiki/graph/.cache.json`,
+  and the compiled `opencode-egress-router` binary — the ignore line for
+  the binary was added to `.gitignore` to match the README claim).
+- Pre-publish secret scan: redacted the P1 Northflank gateway key
+  (`oc_sk_…`) from `docs/layer-p-northflank-runbook.md` — per-slot key,
+  chat-exposed, rotation due (ruling OR14). No PATs, OCI OCIDs,
+  fingerprints, pass phrases or upstream API keys remain in the tree.
+- OCI config re-paste recorded 2026-12-09 (auth token + customer secret
+  key received; `keys/admin_key.pem` still missing → Stage A stays 7/8,
+  ruling OR12). Two variants of the user OCID were pasted across sessions;
+  resolve via a signed WhoAmI call at the first Stage A run.
+- README: file-layout tree refreshed (keys/, docs/, llm-wiki-agent/,
+  mini-services/, all Layer P installers), citation bumped to v15.2.0.
+
 ## [15.1.0] — 2026-11-25
 
 ### LIVE-GATEWAY verification of the v2 stack — 18/18 PASS

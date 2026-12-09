@@ -8,6 +8,7 @@ keys/*.p12
 # local runtime artifacts
 node_modules/
 __pycache__/
+opencode-proxy/opencode-egress-router
 .git/
 *.log
 config/opencode.json.bak-*

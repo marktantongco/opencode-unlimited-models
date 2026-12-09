@@ -97,7 +97,7 @@ DESIGN PRINCIPLES:
   5. Composability. Each layer is independent and replaceable.
 
 REPRODUCES: opencode-unlimited-models v13.0.0
-SOURCE:     https://github.com/Imarkytanky/opencode-unlimited-models
+SOURCE:     https://github.com/marktantongco/opencode-unlimited-models
 DOCS:       https://imarkytanky.github.io/opencode-unlimited-models/
 LAST VALIDATED: 2026-11-17, 24/24 assertions PASS, $0 model cost
 ```

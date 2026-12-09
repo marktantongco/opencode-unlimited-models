@@ -1,13 +1,14 @@
 # Documentation Index
 
-Full documentation for the opencode-unlimited-models v15.1.0 stack. Each link below is a deep dive into one aspect of the stack.
+Full documentation for the opencode-unlimited-models v15.2.0 stack. Each link below is a deep dive into one aspect of the stack.
 
 ## Getting started
 
 - [Home (README)](../) — what this is, 60-second quick start, architecture overview
 - [QUICKSTART.md](../QUICKSTART.md) — minimal path, 60 seconds to first answer
 - [INSTALL.md](../INSTALL.md) — full reference, layer-by-layer install, troubleshooting
-- [CHANGELOG.md](../CHANGELOG.md) — version-by-version diff log (v1 → v13)
+- [INSTALL-AI.md](../INSTALL-AI.md) — AI-agent installer guide (assertion-based, machine-actionable)
+- [CHANGELOG.md](../CHANGELOG.md) — version-by-version diff log (v1 → v15.2)
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — how to contribute
 - [LICENSE](../LICENSE) — MIT
 - [NOTICE](../NOTICE) — third-party attributions
@@ -54,6 +55,6 @@ Full documentation for the opencode-unlimited-models v15.1.0 stack. Each link be
 
 ## External
 
-- [Source repository](https://github.com/Imarkytanky/opencode-unlimited-models)
-- [Issue tracker](https://github.com/Imarkytanky/opencode-unlimited-models/issues)
-- [GitHub Actions CI](https://github.com/Imarkytanky/opencode-unlimited-models/actions)
+- [Source repository](https://github.com/marktantongco/opencode-unlimited-models)
+- [Issue tracker](https://github.com/marktantongco/opencode-unlimited-models/issues)
+- [GitHub Actions CI](https://github.com/marktantongco/opencode-unlimited-models/actions)

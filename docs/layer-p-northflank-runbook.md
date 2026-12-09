@@ -82,7 +82,7 @@ These are the deviations from the pre-written deploy script, discovered by probi
 ### Environment variables (client side)
 
 ```bash
-export OC_PROXY_NF_KEY='oc_sk_1141eb6f6a769f7aae8ba50d667c264acc0b2d51'
+export OC_PROXY_NF_KEY='<P1 gateway key — per-deployment secret, operator vault only, never commit. Redacted here 2026-12-09: the value was chat-exposed and is rotation-due (ruling OR14). Mint a fresh key from the P1 deployment if lost.>'
 export OC_PROXY_BASE='https://web--oc-proxy--kn9sfsrmdk4x.code.run/v1'
 ```
 

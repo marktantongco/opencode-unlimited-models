@@ -22,6 +22,30 @@ command is literal.
 
 ---
 
+## How to obtain this package
+
+```bash
+# Option A — git clone (canonical source)
+git clone https://github.com/marktantongco/opencode-unlimited-models.git
+cd opencode-unlimited-models
+
+# Option B — release archive (tar.gz or zip), sha256-verified
+curl -LO https://github.com/marktantongco/opencode-unlimited-models/releases/latest/download/opencode-unlimited-models-v15.2.0.tar.gz
+curl -LO https://github.com/marktantongco/opencode-unlimited-models/releases/latest/download/opencode-unlimited-models-v15.2.0.tar.gz.sha256
+sha256sum -c opencode-unlimited-models-v15.2.0.tar.gz.sha256
+tar xzf opencode-unlimited-models-v15.2.0.tar.gz
+cd opencode-unlimited-models
+```
+
+Both archives are byte-identical to the repo tree of the same tag minus
+`.git`. Private keys, config backups (`config/opencode.json.bak-*`),
+`__pycache__/` and the compiled `opencode-egress-router` binary are
+excluded by design (see `.gitignore`) — the agent rebuilds the binary
+with `go build` and generates its own SSH keypair (§1.4 / §3 of the
+beginner guide).
+
+---
+
 ## 0. Inputs the agent must collect before starting
 
 | Env var | Where the human gets it | Required for |

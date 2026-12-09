@@ -51,8 +51,8 @@ exclude:
 
 # GitHub metadata
 github:
-  repository_nwo: Imarkytanky/opencode-unlimited-models
-  owner_name: Imarkytanky
+  repository_nwo: marktantongco/opencode-unlimited-models
+  owner_name: marktantongco
 
 # Site-wide defaults
 defaults:
@@ -75,6 +75,8 @@ navigation:
     url: /QUICKSTART
   - title: Install
     url: /INSTALL
+  - title: AI Installer
+    url: /INSTALL-AI
   - title: Changelog
     url: /CHANGELOG
   - title: Layer W
@@ -82,4 +84,4 @@ navigation:
   - title: Layer P
     url: /oc-proxy/README-STACK
   - title: GitHub
-    url: https://github.com/Imarkytanky/opencode-unlimited-models
+    url: https://github.com/marktantongco/opencode-unlimited-models

@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
 
 > **Source:** https://github.com/marktantongco/opencode-unlimited-models
-> **Latest version:** v15.2.0 (2026-12-01 — knowledge wiki integration, OCI Stage A automation, OR11-OR14 rulings, copy-ready beginner guide + AI installer). v15.1.0 proved the v2 runtime against the LIVE gateways (18/18 PASS); v14.x shipped the Render fallback (live 2026-11-22); v15.0.0 migrates to the opencode V2 contract — see [`CHANGELOG.md`](./CHANGELOG.md).
+> **Latest version:** v15.2.0 (2026-12-01 — knowledge wiki integration, OCI Stage A automation, OR11-OR14 rulings, copy-ready beginner guide + AI installer; published with prepackaged tar.gz/zip release archives). v15.1.0 proved the v2 runtime against the LIVE gateways (18/18 PASS); v14.x shipped the Render fallback (live 2026-11-22); v15.0.0 migrates to the opencode V2 contract — see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
@@ -415,28 +415,58 @@ LAST VALIDATED: 2026-11-17, 24/24 assertions PASS, $0 model cost
 ```
 opencode-unlimited-models/
 ├── README.md                          ← you are here
-├── INSTALL.md                         ← full reference
+├── INSTALL.md                         ← full reference (humans)
+├── INSTALL-AI.md                      ← AI-agent installer guide (assertion-based)
 ├── QUICKSTART.md                      ← 60-second path
-├── CHANGELOG.md                       ← v1 → v13 diff log
+├── CHANGELOG.md                       ← v1 → v15.2 diff log
 ├── CONTRIBUTING.md
 ├── LICENSE                            ← MIT
-├── NOTICE                             ← 7 upstream project attributions
-├── package.json                       ← 33 npm scripts (test:w, bench:w, bs:*, example:*)
+├── NOTICE                             ← upstream project attributions
+├── AGENTS.md                          ← agent triggers + backend chain (opencode reads it)
+├── package.json                       ← npm scripts (test:w, bench:w, bs:*, example:*)
 ├── setup.sh                           ← 5-step bootstrap
 ├── Dockerfile                         ← stack-wide image (Layer W included)
 ├── docker-compose.yml                 ← `search` profile (searxng + camofox)
+├── .env.local.example                 ← key template (never commit .env.local)
 │
 ├── config/
 │   └── opencode.json                  ← Layer B (6 providers + providerRotation block)
 │
-├── oc-proxy/                          ← Layer P
+├── oc-proxy/                          ← Layer P — installers (all updated)
 │   ├── README-STACK.md                ← deep dive
 │   ├── install-oc-proxy.sh            ← pins upstream to exact SHA
-│   ├── make-hf-space.sh               ← assembles portable Dockerfile
-│   ├── deploy-oc-proxy-hf.sh          ← HF Space path (PRO-gated today)
 │   ├── deploy-oc-proxy-northflank.sh  ← PRIMARY: Northflank Sandbox
+│   ├── deploy-oc-proxy-render.sh      ← FALLBACK: Render free tier (LIVE)
+│   ├── deploy-oc-proxy-oracle.sh      ← OFF-BOX: Stage B Coolify + Stage C app
+│   ├── deploy-oc-proxy-oci-stage-a.sh ← OCI Stage A automation (VCN → A1.Flex)
+│   ├── deploy-oc-proxy-hf.sh          ← HF Space path (PRO-gated today)
+│   ├── make-hf-space.sh               ← assembles portable Dockerfile
+│   ├── keep-warm.sh                   ← anti-sleep pinger (Render 15-min idle)
 │   ├── server.js                      ← adapter (CommonJS shim for upstream)
 │   └── package.json
+│
+├── keys/                              ← deployment keys (see keys/README.md)
+│   ├── oracle_free_id_ed25519.pub     ← COMMITTED (public half)
+│   └── oracle_free_id_ed25519         ← LOCAL ONLY — gitignored, never published
+│
+├── docs/                              ← runbooks + guides
+│   ├── index.md                       ← documentation index
+│   ├── beginners-guide-end-to-end.md  ← zero-to-three-provider human guide
+│   ├── layer-p-northflank-runbook.md  ← POST-EXECUTION record (R1-R10)
+│   ├── layer-p-render-runbook.md      ← FALLBACK live record (RR1-RR18)
+│   ├── layer-p-oracle-coolify-runbook.md ← OFF-BOX pre-execution (OR1-OR14)
+│   ├── northflank-deploy-guide.md     ← PRIMARY step-by-step
+│   ├── opencode-v2-migration-analysis.md
+│   └── free-hf-vercel-alternatives-top5.md
+│
+├── llm-wiki-agent/                    ← knowledge wiki (v15.2.0, integrated)
+│   ├── run-wiki.sh                    ← backend auto-resolution wrapper
+│   ├── tools/                         ← ingest / query / build_graph / lint / heal
+│   ├── wiki/                          ← 19 interlinked pages
+│   └── graph/graph.html               ← 19 nodes / 92 edges (Louvain)
+│
+├── mini-services/
+│   └── oc-llm-bridge/oc-llm-bridge.js ← local LLM fallback bridge (:8756)
 │
 ├── browser-search/                    ← Layer W (vendored v3.2.1)
 │   ├── README-STACK.md
@@ -466,19 +496,16 @@ opencode-unlimited-models/
 │   ├── index.layer-w-multilingual.ts  ← --lang ja/zh support
 │   └── index.oc-proxy-agent.ts        ← Layer W → Layer P off-box loop
 │
-├── verify-a-contract/                 ← Layer A contract verifier
-│   └── verify-a-contract.sh           ← 9 assertions (C1-C9)
+├── verify-a-contract/                 ← Layer A contract verifier + fixtures
 │
 ├── kiri/                              ← opencode plugin: kiri (skill registry)
 │
 ├── .github/workflows/
 │   └── test.yml                       ← 4 CI jobs + daily 03:30 UTC
 │
-├── verify-*.sh                         ← contract tests
-│   ├── verify-a-contract.sh           ← Layer A + D_thin (9 assertions)
-│   ├── verify-oc-proxy.sh             ← Layer P (8 assertions)
-│   └── verify-browser-search.sh       ← Layer W (6 assertions)
-│
+├── verify-a-contract.sh               ← Layer A + D_thin (9 assertions)
+├── verify-oc-proxy.sh                 ← Layer P (8 assertions)
+├── verify-browser-search.sh           ← Layer W (6 assertions)
 ├── benchmark-layer-w.sh               ← Layer W perf baselines
 ├── test-e2e.sh                        ← 8-path E2E
 └── bs-bridge.sh                       ← Layer F → Layer W bridge
@@ -521,6 +548,6 @@ This stack integrates work from many upstream projects. See [NOTICE](./NOTICE) f
 If you use this stack in a project, please cite:
 
 ```
-opencode-unlimited-models v15.1.0 (2026-11-25).
+opencode-unlimited-models v15.2.0 (2026-12-01).
 https://github.com/marktantongco/opencode-unlimited-models
 ```
