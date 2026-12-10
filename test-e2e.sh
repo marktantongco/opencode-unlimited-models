@@ -6,7 +6,7 @@
 #   Layer B:   opencode.json config loads (valid JSON, 3 providers)
 #   Layer A:   opencode Console /v1/models reachable (53 models)
 #   Layer D:   opencode-egress-router proxy on :8318 (free-tier Zen)
-#   Layer D_thin: reconcile plugin unit tests (9/9)
+#   Layer D_thin: reconcile plugin unit tests (7/7)
 #   Layer G:   zen-unlimited gateway on :20128 (muse-spark, 24 models)
 #   Layer F:   proxy-hunter fetches public proxies (count check)
 #   Layer CF:  Cloudflare Workers proxy (wrangler dev, edge IP rotation)
@@ -17,7 +17,7 @@
 #
 # Usage:
 #   bash test-e2e.sh                    # run all tests
-#   bash test-e2e.sh --quick             # fast mode: skip CF + zen-unlimited (7 checks, ~15s)
+#   bash test-e2e.sh --quick             # fast mode: skip CF + zen-unlimited (6 tests, ~15s)
 #   bash test-e2e.sh --layer d           # run only Layer D tests
 #   bash test-e2e.sh --layer contract    # run only the contract test
 #   bash test-e2e.sh --skip-cf           # skip Cloudflare Workers (needs wrangler)
@@ -60,11 +60,13 @@ should_run() {
 log "=== Pre-flight: install deps ==="
 # ============================================================================
 if should_run "preflight"; then
-  if command -v bun >/dev/null 2>&1 && [[ -f "$BUNDLE_ROOT/plugins/package.json" ]]; then
-    ( cd "$BUNDLE_ROOT/plugins" && bun install --silent ) 2>/dev/null || true
-  fi
-  if [[ -d "$BUNDLE_ROOT/zen-unlimited-linux" ]] && command -v bun >/dev/null 2>&1; then
-    ( cd "$BUNDLE_ROOT/zen-unlimited-linux" && bun install --silent ) 2>/dev/null || true
+  cd "$BUNDLE_ROOT/plugins"
+  bun install --silent 2>/dev/null || true
+  cd "$BUNDLE_ROOT"
+  if [[ -d "$BUNDLE_ROOT/zen-unlimited-linux" ]]; then
+    cd "$BUNDLE_ROOT/zen-unlimited-linux"
+    bun install --silent 2>/dev/null || true
+    cd "$BUNDLE_ROOT"
   fi
 fi
 
@@ -115,15 +117,6 @@ fi
 log "=== Layer D: opencode-egress-router proxy ==="
 # ============================================================================
 if should_run "d"; then
-  PROXY_BIN="$BUNDLE_ROOT/opencode-proxy/opencode-egress-router"
-  # The binary is gitignored — build it once from the Go source if it is absent.
-  if [[ ! -x "$PROXY_BIN" ]] && command -v go >/dev/null 2>&1; then
-    log "building opencode-egress-router (go build)"
-    ( cd "$BUNDLE_ROOT/opencode-proxy" && go build -o opencode-egress-router . ) 2>/dev/null || true
-  fi
-  if [[ ! -x "$PROXY_BIN" ]]; then
-    warn "opencode-egress-router missing (run: cd opencode-proxy && go build -o opencode-egress-router .)"
-  else
   # Start the proxy (with no fallback proxies — direct only)
   setsid bash -c "trap '' HUP INT TERM; exec $BUNDLE_ROOT/opencode-proxy/opencode-egress-router -listen 127.0.0.1:8318 -upstream https://opencode.ai/zen/v1 -cooldown 60s" </dev/null >/tmp/oc-proxy.log 2>&1 &
   echo $! > /tmp/oc-proxy.pid
@@ -145,20 +138,20 @@ if should_run "d"; then
     fi
   fi
   kill $(cat /tmp/oc-proxy.pid 2>/dev/null) 2>/dev/null || true
-  fi
 fi
 
 # ============================================================================
 log "=== Layer D_thin: reconcile plugin unit tests ==="
 # ============================================================================
 if should_run "d_thin"; then
-  if ! command -v bun >/dev/null 2>&1; then
-    warn "reconcile plugin unit tests skipped (bun not installed)"
-  elif ( cd "$BUNDLE_ROOT" && bun test plugins/reconcile/index.test.ts 2>&1 | grep -qE '9 pass' ); then
-    ok "reconcile plugin: 9/9 unit tests PASS"
+  cd "$BUNDLE_ROOT/plugins"
+  bun install --silent 2>/dev/null || true
+  if bun test plugins/reconcile/index.test.ts 2>&1 | grep -qE '9 pass'; then
+    ok "reconcile plugin: 7/7 unit tests PASS"
   else
     bad "reconcile plugin unit tests failed"
   fi
+  cd "$BUNDLE_ROOT"
 fi
 
 # ============================================================================

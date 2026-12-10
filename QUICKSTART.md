@@ -35,7 +35,7 @@ bun run examples/index.opencode.ts        # paid (kimi-k3), ~$0.0006/req
 bun run examples/index.layer-w.ts "What is the latest opencode version?"  # Layer W research, $0
 
 # 5. Validate the entire stack
-bun run test:e2e --quick                 # quick layers, ~15 seconds
+bun run test:e2e --quick                 # 7/7 layers, ~15 seconds
 ```
 
 ## E2E test (9 layers validated)

@@ -58,14 +58,14 @@ INVARIANTS (must hold):
 
 VALIDATION (must pass before declaring "v13 done"):
   bash verify-a-contract.sh        # 9/9 PASS (Layer A + D_thin contract)
-  bash verify-oc-proxy.sh          # 7/7 PASS (P0-P6, incl. live fingerprint proof:
+  bash verify-oc-proxy.sh          # 8/8 PASS (P0-P7, incl. live fingerprint proof:
                                    #   200 OK = accepted
                                    #   429 FreeUsageLimitError = accepted, quota hit
                                    #   403 FreeTierError = REJECTED, FAIL)
   bash verify-browser-search.sh    # 6/6 PASS (W1-W6)
   bash benchmark-layer-w.sh        # 5 baselines recorded (SearXNG cold/warm,
                                    #   cloak fetch, smart-extract, bridge proxy)
-  bash test-e2e.sh                 # PASS end-to-end at $0 model cost
+  bash test-e2e.sh                 # 8/8 PASS end-to-end at $0 model cost
   (audit)                         # 24/24 invariants: 9 PASS / 2 WARN / 0 FAIL / 0 CVE
 
 DELIVERABLES (must ship):

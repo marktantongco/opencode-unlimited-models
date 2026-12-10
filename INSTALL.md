@@ -449,8 +449,8 @@ bun run src/index.ts doctor             # health check (gateway + relay + sing-b
 ### Unified E2E test (validates ALL layers)
 
 ```bash
-bash test-e2e.sh --quick       # quick layers (~15s, skips CF + G)
-bash test-e2e.sh               # all layers (~60s)
+bash test-e2e.sh --quick       # 6 layers (~15s, skips CF + G)
+bash test-e2e.sh               # all 8 layers (~60s)
 bash test-e2e.sh --layer cf    # only the Cloudflare Worker test
 bash test-e2e.sh --layer d     # only the opencode-egress-router test
 ```

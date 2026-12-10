@@ -533,3 +533,22 @@ remediation:
   chat-exposed one and validated for both read and write (this delta).
   All three superseded chat-exposed PATs remain **pending revocation**
   by the operator (GitHub → Settings → Developer settings → Tokens).
+
+### 2026-12-10 — API signing keypair regenerated in-sandbox; console registration pending
+
+Three scheduled retry fires (2026-12-09 22:00, 2026-12-10 02:00 and
+10:00 UTC+8) confirmed the OR17 blocker: `admin_key.pem` is unrecoverable, so
+a fresh RSA-2048 passphrase-free keypair (OR12/OR15) was generated
+inside the operator sandbox and written to both the cron env target
+path and the recycle-safe `keys-local/` copy (0600). The private half
+never entered chat or the repo (`.pem` is excluded from the release
+staging set at three layers — verified by the publish secret scan).
+
+**New registration fingerprint (MD5 of DER):**
+`4e:bc:e2:b1:17:9f:8b:5f:86:59:7e:25:06:fa:f3:fe`.
+`keys/admin_key.pub` in this repo is the exact public half to register
+in OCI Console → Identity → Users → API Keys → Add API Key (paste or
+upload), replacing the dead `be:75:09:9f:…:43:c4` entry. The scheduled
+retry job was re-armed with the new fingerprint; it self-completes
+Stage A as soon as the console registration lands — no further operator
+action after that.
