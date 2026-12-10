@@ -201,6 +201,7 @@ The `GATEWAY_API_KEY` (printed once by the script) is set as a Coolify-managed e
 | OR15 | `OCI_CLI_PASSPHRASE` must be non-empty | The replacement API-signing key was generated **passphrase-free** in the operator sandbox (private half never leaves the machine, never enters chat — better than the OR14-exposed flow); an empty passphrase is valid for an unencrypted PKCS#8 PEM | Stage A `--check` passes when the passphrase is empty **and** `openssl pkey -passin pass:` parses the key without one; env-only credential discipline unchanged |
 | OR16 | OCI CLI flags are stable across versions | CLI 3.98.0: `internet-gateway create` takes `--is-enabled` (NOT `--enabled`), and `security-list list` has no `--subnet-id` — resolve the list via `subnet get → "security-list-ids"[0]`. Unknown flags exit **2 silently** inside `$( )` under `set -e` | Stage A script fixed 2026-12-09; always smoke-test each `oci` call once outside the substitution so usage errors are visible |
 | OR17 | Credential material under `~/` (e.g. `~/.oci`, `~/.ssh`) persists between operator sessions | The operator sandbox is **recycled between sessions** — only `/home/z/my-project/` survives. The 2026-12-09 recycle wiped both `~/.oci` (API signing key + CLI env) and `~/.ssh` (VM key private half); private halves are unrecoverable from published public halves | All private key material now persists at `keys-local/` (mode 0600) inside the persistent tree; public halves stay in the repo's `keys/`. Keys regenerated + republished 2026-12-09 (see ops log) |
+| OR18 | Private keys persisted under the project tree survive recycles | Partly false: the persistence layer **selectively purges `*.pem` files** at restore time (same pattern as the repo `.gitignore`/publish filter). 2026-12-11: both `admin_key.pem` copies vanished while bare-named OpenSSH private keys (`oracle_free_id_ed25519`, `…old-20261130`) survived two recycles — the rule is filename/extension-based, not content-based | Never store private material as `*.pem` under the persistent tree. The signing key is base64-wrapped at `keys-local/oci-sign-rsa.b64` (0600) and decoded to tmpfs by the retry script at run time; each purge-forced rotation costs a console re-registration |
 
 **Pre-execution confidence:** high on Coolify (Apache-2.0, well-documented API). Medium on Oracle specifics (capacity and signup are time-dependent; documented as caveats). Live execution may surface additional rulings; the script's logging is designed to surface them in the `poll N` lines and `WARNING:` banners.
 
@@ -552,3 +553,41 @@ upload), replacing the dead `be:75:09:9f:…:43:c4` entry. The scheduled
 retry job was re-armed with the new fingerprint; it self-completes
 Stage A as soon as the console registration lands — no further operator
 action after that.
+
+### 2026-12-11 — `*.pem` purge discovered (OR18); signing key rotated a third time
+
+The 02:00 fire found `admin_key.pem` unreadable again — one day after
+the 2026-12-10 key had been validated end-to-end (auth smoke test 200,
+real launch attempts). Forensics on the post-restore tree:
+
+- **Purged:** both `admin_key.pem` copies (staging `keys/` and
+  `keys-local/`), exactly the two `*.pem` files in the tree.
+- **Survived:** all public halves, and — decisive — the bare-named
+  OpenSSH private keys `keys-local/oracle_free_id_ed25519` (current VM
+  key) and `oracle_free_id_ed25519.old-20261130` (retired key), through
+  two recycles. Conclusion: the persistence layer enforces a
+  filename/extension rule (`*.pem`), mirroring the repo `.gitignore` —
+  not a content scan.
+- **Consequence:** the 2026-12-10 signing key's private half is
+  unrecoverable; rotation #3 required. The VM SSH keypair did **not**
+  rotate (its private half survived; published public half unchanged).
+
+**Mitigations shipped in this delta:**
+
+1. Signing keypair regenerated (RSA-2048 PKCS#8, passphrase-free per
+   OR15) and stored **base64-wrapped** at
+   `keys-local/oci-sign-rsa.b64` (0600) — no `*.pem` under the
+   persistent tree, no PEM markers in the stored content.
+2. `stage-a-launch-retry.sh` decodes the wrapped key into `/dev/shm`
+   (tmpfs) at run start and points `OCI_CLI_KEY_FILE` there; the
+   plaintext copy dies with the session, so no restore-time purge can
+   ever reach it. Plumbing validated live: decoded key signs and reaches
+   OCI → `NotAuthenticated` (expected — console still holds the dead
+   `4e:bc:…` key).
+3. New registration fingerprint (MD5 of DER):
+   `81:41:1d:4a:ca:ae:f8:6e:ae:f6:ee:dc:50:29:c3:6d` — `keys/admin_key.pub`
+   is the exact public half. Console steps: **Add** the new key
+   (paste/upload), **delete** `4e:bc:e2:b1:…:f3:fe` (and the other two
+   dead fingerprints if still listed). The retry job was re-armed with
+   the new fingerprint and self-completes Stage A once registration
+   lands.

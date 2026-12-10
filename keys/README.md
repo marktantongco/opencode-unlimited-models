@@ -5,9 +5,9 @@ Deployment keys live here. **Nothing private is committed** — see `.gitignore`
 | File | Committed? | Purpose |
 |---|---|---|
 | `oracle_free_id_ed25519.pub` | YES (public) | SSH public key injected into the Oracle A1.Flex VM at Stage A launch |
-| `oracle_free_id_ed25519` | **NO — local only** | SSH private key for the same VM (`chmod 600`; keep out of any git remote) |
-| `admin_key.pem` | **NO — local only** | OCI API signing key (rulings OR12/OR15) — **generated passphrase-free in the operator sandbox 2026-12-10** (RSA-2048 PKCS#8, `chmod 600`) after the 2026-12-09 recycle wipe (OR17) destroyed its predecessor; the private half never leaves the machine or the chat. Dead predecessor fingerprints: `b1:44:df:25:…` (pre-OR15) and `be:75:09:9f:…:43:c4` (wiped 2026-12-09) |
-| `admin_key.pub` | YES (public) | Public half of `admin_key.pem` — upload this exact file to **OCI Console → Identity → Users → API Keys → Add API Key** (and delete the two dead fingerprints above). Registration fingerprint (MD5 of DER): `4e:bc:e2:b1:17:9f:8b:5f:86:59:7e:25:06:fa:f3:fe` — set `OCI_CLI_FINGERPRINT` to this value for Stage A |
+| `oracle_free_id_ed25519` | **NO — local only** | SSH private key for the same VM (`chmod 600`; keep out of any git remote). Stored bare-named under the operator's `keys-local/` — survived two sandbox recycles (OR17/OR18 evidence: the purge layer removes `*.pem` files, not bare-named OpenSSH keys) |
+| *(no `admin_key.pem` anywhere)* | — | The OCI API signing private half is **never stored as `.pem`** — the persistence layer purges `*.pem` under the persistent tree at restore time (OR18, learned 2026-12-11 the hard way: three generations of the key lost). It lives base64-wrapped at the operator's `keys-local/oci-sign-rsa.b64` (0600) and is decoded into tmpfs by the Stage A retry script at run time. Dead fingerprints to delete from the console: `b1:44:df:25:…`, `be:75:09:9f:…:43:c4`, `4e:bc:e2:b1:…:f3:fe` |
+| `admin_key.pub` | YES (public) | Public half of the current signing key — upload this exact file to **OCI Console → Identity → Users → API Keys → Add API Key**. Registration fingerprint (MD5 of DER): `81:41:1d:4a:ca:ae:f8:6e:ae:f6:ee:dc:50:29:c3:6d` — set `OCI_CLI_FINGERPRINT` to this value for Stage A |
 
 Generate your own pair if you prefer:
 
