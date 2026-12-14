@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"io"
 	"log"
@@ -199,10 +200,15 @@ func (rt *router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var bodyBytes []byte
 	if r.Body != nil {
 		var err error
-		bodyBytes, err = io.ReadAll(r.Body)
+		bodyBytes, err = io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 		r.Body.Close()
 		if err != nil {
-			http.Error(w, "failed to read request body", http.StatusBadGateway)
+			status := http.StatusBadGateway
+			var tooBig *http.MaxBytesError
+			if errors.As(err, &tooBig) {
+				status = http.StatusRequestEntityTooLarge
+			}
+			http.Error(w, "failed to read request body: "+err.Error(), status)
 			return
 		}
 	}
@@ -475,6 +481,10 @@ func errString(err error) string {
 
 var cooldown time.Duration
 
+// maxBodyBytes caps one request body in memory. The router buffers the whole
+// body to rewrite it, so an unbounded read lets one client exhaust RAM.
+var maxBodyBytes int64 = 64 << 20
+
 func main() {
 	listenAddr := flag.String("listen", "127.0.0.1:8318", "local listen address")
 	upstreamURL := flag.String("upstream", "https://opencode.ai/zen/v1", "real upstream base URL")
@@ -488,6 +498,7 @@ func main() {
 	stateFile := flag.String("state-file", "", "persist per-egress status (served at /__router/status) to this JSON file; empty = memory only")
 	ipv4First := flag.Bool("ipv4-first", false, "with -ipv4-twins: try every IPv4 egress (the twins and -oracle2-proxy) before the IPv6 ones; Tor stays last")
 	soPath := flag.String("systemone-path", systemOnePath, "upstream path (on the -upstream host) for decision-model requests sent to /v1/systemone; Zen serves them outside /zen/v1")
+	maxBodyMB := flag.Int("max-body-mb", 64, "largest accepted request body in MiB; bigger bodies get 413 instead of filling RAM")
 	testOnly := flag.String("test-only-backend", "", "debug: route everything through this one backend (direct|direct-v4|via-ovh|via-ovh-v4|via-oracle|via-oracle-v4|via-oracle2|via-tor)")
 	zenUA := flag.String("zen-ua", "", "free-tier path: override the whole upstream User-Agent (debug); empty = opencode/<version> + CLI ai-sdk/bun suffix")
 	zenUAVersion := flag.String("zen-ua-version", "", "free-tier path: pin the client version in the User-Agent (disables the npm refresh)")
@@ -495,6 +506,9 @@ func main() {
 	flag.Parse()
 
 	cooldown = *cooldownFlag
+	if *maxBodyMB > 0 {
+		maxBodyBytes = int64(*maxBodyMB) << 20
+	}
 	systemOnePath = *soPath
 	configureUA(*zenUA, *zenUAVersion, *zenUARefresh)
 
@@ -554,5 +568,12 @@ func main() {
 	}
 	log.Printf("opencode-egress-router listening on %s, upstream=%s, backends=%s, tor-attempts=%d, cooldown=%s, ua=%s",
 		*listenAddr, *upstreamURL, strings.Join(names, " -> "), *torAttempts, cooldown, zenUserAgent())
-	log.Fatal(http.ListenAndServe(*listenAddr, rt))
+	srv := &http.Server{
+		Addr:              *listenAddr,
+		Handler:           rt,
+		ReadHeaderTimeout: 15 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
+	log.Fatal(srv.ListenAndServe())
 }

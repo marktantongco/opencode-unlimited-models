@@ -88,6 +88,7 @@ Then in Space **Settings → Variables and secrets**:
 | `SOFT_DEADLINE_MS` / `ABSOLUTE_DEADLINE_MS` | no | HF has no Vercel hard-kill; raise to `300000` / `330000` for long agentic runs |
 | `PROXY_FALLBACK` / `PROXY_POOL_URL` | no | opt-in 429 fallback via pooled proxies |
 | `UPSTREAM_BASE_URL` | no | default `https://opencode.ai` |
+| `MAX_BODY_MB` | no | request body cap in MiB, default `64`, `0` = no cap; oversize bodies get HTTP 413 |
 
 Space URL: `https://<USER>-oc-proxy.hf.space` — base URL for OpenAI-compatible
 clients is the root (`/v1/...` routes directly; no rewrite needed, unlike Vercel).

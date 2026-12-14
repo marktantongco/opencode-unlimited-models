@@ -20,6 +20,7 @@
  * Environment:
  *   PORT                default 7860 (HF Spaces convention)
  *   HOST                default 0.0.0.0 (required for HF Spaces)
+ *   MAX_BODY_MB         request body cap in MiB, default 64 (0 = no cap)
  *   OC_PROXY_UPSTREAM_DIR  default <server.js dir>/upstream (where install-oc-proxy.sh clones upstream)
  *   GATEWAY_API_KEY     optional; comma-separated keys; unset = open access
  *   PROXY_FALLBACK / PROXY_POOL_URL / PROXY_TIMEOUT_MS   optional (429 fallback)
@@ -33,6 +34,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { Readable } = require("stream");
 
 const HOST = process.env.HOST || "0.0.0.0";
 const PORT = parseInt(process.env.PORT || "7860", 10) || 7860;
@@ -40,6 +42,78 @@ const PORT = parseInt(process.env.PORT || "7860", 10) || 7860;
 const UPSTREAM_ROOT = path.resolve(
   process.env.OC_PROXY_UPSTREAM_DIR || path.join(__dirname, "upstream")
 );
+
+const MAX_BODY_MB = Math.max(0, parseInt(process.env.MAX_BODY_MB || "64", 10) || 0);
+const MAX_BODY_BYTES = MAX_BODY_MB * 1024 * 1024;
+
+// --- request body cap ----------------------------------------------------------
+// Upstream Vercel handlers read the body straight from req, so the cap lives
+// here: reject a declared oversize body before dispatch, and cut the stream
+// when a chunked body goes over the limit.
+const BODY_STREAM_METHODS = new Set([
+  "on", "once", "off", "addListener", "removeListener", "prependListener",
+  "emit", "read", "pipe", "unpipe", "resume", "pause", "isPaused",
+  "destroy", "listenerCount", "setEncoding",
+]);
+
+function rejectTooLarge(res) {
+  if (res.headersSent) return;
+  res.statusCode = 413;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Connection", "close");
+  res.end(
+    JSON.stringify({
+      error: {
+        message: `request body larger than ${MAX_BODY_MB} MiB limit`,
+        type: "request_too_large",
+      },
+    })
+  );
+}
+
+function cappedRequest(req, res) {
+  const body = new Readable({ read() {} });
+  let seen = 0;
+  let done = false;
+
+  req.on("data", (chunk) => {
+    if (done) return;
+    seen += chunk.length;
+    if (seen > MAX_BODY_BYTES) {
+      done = true;
+      rejectTooLarge(res);
+      // End the stream for the handler (a truncated body fails its JSON parse)
+      // and stop reading. Do not error it: an async handler rejection would be
+      // unhandled, and the 413 is already sent.
+      body.push(null);
+      req.pause();
+      return;
+    }
+    body.push(chunk);
+  });
+  req.on("end", () => {
+    if (!done) body.push(null);
+  });
+  req.on("error", (err) => {
+    if (!done) body.destroy(err);
+  });
+
+  return new Proxy(req, {
+    get(target, prop) {
+      if (prop === "headers" || prop === "rawHeaders" || prop === "socket") {
+        return target[prop];
+      }
+      if (typeof prop === "string" && BODY_STREAM_METHODS.has(prop)) {
+        return body[prop].bind(body);
+      }
+      if (prop === Symbol.asyncIterator) {
+        return body[Symbol.asyncIterator].bind(body);
+      }
+      const value = target[prop];
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
 
 // --- load upstream handlers (fail fast with a clear message) -----------------
 let chatHandler, modelsHandler, healthHandler, corsFn;
@@ -112,6 +186,12 @@ function serveDashboard(req, res) {
 const server = http.createServer((req, res) => {
   withStatusHelpers(res);
   const u = (req.url || "/").split("?")[0];
+
+  if (MAX_BODY_BYTES > 0 && req.method !== "GET" && req.method !== "HEAD") {
+    const declared = parseInt(req.headers["content-length"] || "0", 10);
+    if (declared > MAX_BODY_BYTES) return rejectTooLarge(res);
+    req = cappedRequest(req, res);
+  }
 
   try {
     if (u === "/" || u === "/index.html") return serveDashboard(req, res);

@@ -140,6 +140,7 @@ jobs:
           test -f oc-proxy/package.json
           test -f verify-oc-proxy.sh
           node --check oc-proxy/server.js
+          node --test oc-proxy/server.test.js
           bash -n oc-proxy/install-oc-proxy.sh oc-proxy/make-hf-space.sh verify-oc-proxy.sh
           # CommonJS scope so require() works under the stack's "type": "module"
           python3 -c "import json; d=json.load(open('oc-proxy/package.json')); assert d.get('type')=='commonjs'"

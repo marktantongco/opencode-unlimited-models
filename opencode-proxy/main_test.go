@@ -64,6 +64,26 @@ func TestTorIsLastResortWhenAllIPsAre429(t *testing.T) {
 	}
 }
 
+// A body over the cap gets 413 and never reaches a backend, so one client
+// cannot exhaust RAM by streaming an unbounded request.
+func TestOversizedBodyRejected(t *testing.T) {
+	old := maxBodyBytes
+	maxBodyBytes = 1024
+	defer func() { maxBodyBytes = old }()
+
+	b, sc := mk("direct", 0, 200)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/chat/completions", bytes.NewReader(make([]byte, 4096)))
+	newRouter(b).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("want 413, got %d", rec.Code)
+	}
+	if sc.called != 0 {
+		t.Fatalf("backend called %d times for an oversized body", sc.called)
+	}
+}
+
 // Tor is never touched while a normal IP still works.
 func TestTorUnusedWhileDirectWorks(t *testing.T) {
 	cooldown = time.Minute
