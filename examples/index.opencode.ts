@@ -4,7 +4,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 // OPENCODE INFERENCE GATEWAY — works with `oc_sk_` API keys
 //
 // Endpoint: https://opencode.ai/inference/v1   (OpenAI-compatible)
-// Catalog:  https://opencode.ai/inference/v1/models  (52 models as of 2026-11-14)
+// Catalog:  https://opencode.ai/inference/v1/models  (116 models as of 2026-12-09)
 //
 // IMPORTANT: free-tier models (id ends in `-free`, e.g. `glm-5.3-flash-free`)
 // return `FreeUsageLimitError` (HTTP 429) when called from external scripts.

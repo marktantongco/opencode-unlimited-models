@@ -2,7 +2,7 @@
   "name": "opencode-unlimited-models",
   "version": "15.1.0",
   "private": true,
-  "description": "Unlimited-models stack for opencode v2 \u2014 single-key access to 53+ models (paid and free) via the opencode Console inference gateway, with Zen free-tier gate bypass, ghost reconciliation, VPS proxy fleet, Cloudflare Workers edge proxy, and browser-search web research skill (Layer W).",
+  "description": "Unlimited-models stack for opencode v2 \u2014 single-key access to 116 models (paid and free) via the opencode Console inference gateway, with Zen free-tier gate bypass, ghost reconciliation, VPS proxy fleet, Cloudflare Workers edge proxy, and browser-search web research skill (Layer W).",
   "type": "module",
   "scripts": {
     "example:zen-free": "bun run examples/index.zen-free.ts",

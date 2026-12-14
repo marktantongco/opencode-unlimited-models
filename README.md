@@ -13,11 +13,11 @@
 
 ## What this is
 
-A 10-layer stack that gives you **single-key access to 52+ models** through opencode v2's Console inference gateway, plus a deterministic web-research loop that lets the cheapest free model answer factual questions reliably. Built around a single design principle: **make the cheapest model (glm-5.3-flash-free, $0) reliable enough to be your default agent.**
+A 10-layer stack that gives you **single-key access to 116 models** through opencode v2's Console inference gateway, plus a deterministic web-research loop that lets the cheapest free model answer factual questions reliably. Built around a single design principle: **make the cheapest model (glm-5.3-flash-free, $0) reliable enough to be your default agent.**
 
 The stack spans four planes:
 
-1. **Discovery & gateway** — opencode Console's 52-model catalog (Layer A) + the free-tier Zen bypass that opens up 22 additional `*-free` models (Layer D / Layer P).
+1. **Discovery & gateway** — opencode Console's 116-model catalog (Layer A, 11 of them free) + the free-tier Zen bypass that opens up more `*-free` models (Layer D / Layer P).
 2. **Local routing** — opencode-egress-router on `:8318` (Layer D) for CLI use; zen-unlimited on `:20128` (Layer G) for higher throughput; proxy-hunter + vps-proxy (Layer F) for outbound IP rotation.
 3. **Web research (anti-hallucination)** — browser-search v3.2.1 (Layer W): SearXNG :8080 → Camofox :9377 → CloakBrowser ^0.6.3 (Chromium 146) — fetches real web content so the model grounds answers in live data instead of guessing.
 4. **Hosted off-box loop** — oc-proxy (Layer P): packages the Zen bypass as a portable HTTP service, deployed to one of three free providers (Northflank primary / Render fallback / Oracle+Coolify off-box) so a hosted agent + Layer W can run end-to-end without any local daemon.
@@ -31,7 +31,7 @@ The stack spans four planes:
                               │
                               ▼
        ┌──────────────── Layer B (config/opencode.json) ──────────────────┐
-       │  providers: opencode (52 paid)  ·  opencode-zen (22 free)        │
+       │  providers: opencode (116)  ·  opencode-zen (free bypass)        │
        │             oc-proxy-northflank (PRIMARY, always-on)             │
        │             oc-proxy-render      (FALLBACK, 15-min sleep)        │
        │             oc-proxy-oracle      (OFF-BOX, Oracle+Coolify)       │
@@ -130,7 +130,7 @@ rejected · `403 FreeTierError` = fingerprint drift (FAIL).
 
 | Layer | Role | Component | Port | Status |
 |---|---|---|---|---|
-| **A** | Discovery | opencode Console (52-model catalog) | (remote) | ✅ 52 models, live |
+| **A** | Discovery | opencode Console (116-model catalog) | (remote) | ✅ 116 models, live (2026-12-09) |
 | **B** | Config | `config/opencode.json` | (config) | ✅ 6 providers wired |
 | **C** | Local source | sphinx-lite (local sphinx fork) | — | ✅ optional |
 | **D** | Egress router | opencode-egress-router (Go) | `:8318` | ✅ relay failover |
@@ -147,7 +147,7 @@ rejected · `403 FreeTierError` = fingerprint drift (FAIL).
 
 | Provider key | Purpose | baseURL | Status |
 |---|---|---|---|
-| `opencode` | OpenCode Go (paid 52-model catalog) | `https://opencode.ai/inference/v1` | live |
+| `opencode` | OpenCode Go (116-model catalog, 11 free) | `https://opencode.ai/inference/v1` | live |
 | `opencode-zen` | Free Zen bypass (Layer D local) | `http://127.0.0.1:8318` | live |
 | `oc` | Local Layer G gateway | `http://localhost:20128/v1` | live |
 | `oc-proxy-northflank` | Layer P PRIMARY (always-on) | `https://oc-proxy-northflank.invalid/v1` | rotation slot — flips to live URL at RUNNING gate |
@@ -314,14 +314,14 @@ Below is a self-contained prompt that, when given to an AI assistant (Claude, GP
 
 ```
 Build the "opencode v2 unlimited models" stack v13.0.0 — a 10-layer architecture
-for single-key access to 52+ models through opencode Console, plus deterministic
+for single-key access to 116 models through opencode Console, plus deterministic
 web research, plus a hosted off-box loop, at $0 model cost.
 
 LAYER MAP (build in this order):
-  Layer A  — opencode Console discovery (52-model catalog; just sign up at
+  Layer A  — opencode Console discovery (116-model catalog; just sign up at
              opencode.ai and grab the API key)
   Layer B  — config/opencode.json declaring 6 providers:
-               opencode           (paid 52-model catalog)
+               opencode           (116-model catalog)
                opencode-zen       (free Zen bypass, http://127.0.0.1:8318)
                oc                 (Layer G, http://localhost:20128/v1)
                oc-proxy-northflank (Layer P PRIMARY, .invalid placeholder URL)

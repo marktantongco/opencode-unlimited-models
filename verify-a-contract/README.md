@@ -18,7 +18,7 @@ Ecosystem = B (offline generator, hand-written models block)
 | Real gateway | opencode Console (`https://opencode.ai/inference/v1`) | **PASS** 7/7 | 52-model catalog, kimi-k3 explicit + glm-5.3-flash-free control |
 
 The real-gateway run validates the contract against the **live opencode Console**
-catalog (52 models) using `kimi-k3` as the B-explicit target and
+catalog (52 models on 2026-11-14) using `kimi-k3` as the B-explicit target and
 `glm-5.3-flash-free` as the A-only control. All 7 assertions hold, including the
 rich-metadata enrichment checks (C6, C7) that confirm A enriches discovered-only
 entries from the gateway's `limit.context`/`limit.output` fields without
@@ -33,7 +33,7 @@ The full production stack in this project is:
 | Layer | Implementation | Status |
 |---|---|---|
 | **B** (offline generator) | Hand-written `models` block in `/home/z/my-project/opencode.json` | Active (17 models: 5 paid + 12 free) |
-| **A** (discovery) | `https://opencode.ai/inference/v1/models` (opencode Console catalog) | Active (52 models discoverable) |
+| **A** (discovery) | `https://opencode.ai/inference/v1/models` (opencode Console catalog) | Active (116 models discoverable) |
 | **Execution (paid)** | Direct to `https://opencode.ai/inference/v1/chat/completions` with `oc_sk_` key | Verified (kimi-k3 returns text, $0.0006/req) |
 | **Execution (free)** | Via `opencode-egress-router` proxy at `127.0.0.1:8318` (zenfix gate rewrite) | Verified (glm-5.3-flash-free returns text, $0/req) |
 

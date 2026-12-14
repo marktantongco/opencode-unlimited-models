@@ -127,7 +127,11 @@ if should_run "d"; then
   # Start the proxy (with no fallback proxies — direct only)
   setsid bash -c "trap '' HUP INT TERM; exec $BUNDLE_ROOT/opencode-proxy/opencode-egress-router -listen 127.0.0.1:8318 -upstream https://opencode.ai/zen/v1 -cooldown 60s" </dev/null >/tmp/oc-proxy.log 2>&1 &
   echo $! > /tmp/oc-proxy.pid
-  sleep 3
+  # Wait for the listen socket instead of a fixed 3s sleep.
+  for _ in $(seq 1 30); do
+    curl -sS -o /dev/null --max-time 1 http://127.0.0.1:8318/__router/status 2>/dev/null && break
+    sleep 0.1
+  done
   HTTP=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
     -H "Authorization: Bearer public" \
     -H "Content-Type: application/json" \
@@ -170,14 +174,18 @@ if should_run "g"; then
   elif [[ -d "$BUNDLE_ROOT/zen-unlimited-linux" ]]; then
     cd "$BUNDLE_ROOT/zen-unlimited-linux"
     nohup node src/relay/rr-socks.mjs > /tmp/zen-relay.log 2>&1 &
-    sleep 1
     nohup bun run src/index.ts serve --no-egress-direct > /tmp/zen-gateway.log 2>&1 &
-    sleep 2
-    HEALTH=$(curl -sS --max-time 5 http://127.0.0.1:20128/api/health 2>/dev/null | python3 -c "
+    # Wait for the health route (up to 5s) instead of a fixed 3s sleep.
+    HEALTH="false"
+    for _ in $(seq 1 25); do
+      HEALTH=$(curl -sS --max-time 2 http://127.0.0.1:20128/api/health 2>/dev/null | python3 -c "
 import json, sys
 d = json.load(sys.stdin)
 print(d.get('ok', 'false'))
 " 2>/dev/null || echo "false")
+      [[ "$HEALTH" == "True" ]] && break
+      sleep 0.2
+    done
     if [ "$HEALTH" == "True" ]; then
       ok "zen-unlimited gateway on :20128 (health: ok)"
     else

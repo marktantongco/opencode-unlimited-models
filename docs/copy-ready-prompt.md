@@ -8,14 +8,14 @@
 
 ```
 Build the "opencode v2 unlimited models" stack v13.0.0 — a 10-layer architecture
-for single-key access to 52+ models through opencode Console, plus deterministic
+for single-key access to 116 models through opencode Console, plus deterministic
 web research, plus a hosted off-box loop, at $0 model cost.
 
 LAYER MAP (build in this order):
-  Layer A  — opencode Console discovery (52-model catalog; just sign up at
+  Layer A  — opencode Console discovery (116-model catalog; just sign up at
              opencode.ai and grab the API key)
   Layer B  — config/opencode.json declaring 6 providers:
-               opencode           (paid 52-model catalog)
+               opencode           (116-model catalog)
                opencode-zen       (free Zen bypass, http://127.0.0.1:8318)
                oc                 (Layer G, http://localhost:20128/v1)
                oc-proxy-northflank (Layer P PRIMARY, .invalid placeholder URL)
