@@ -54,6 +54,16 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Cache Bun downloads
+        uses: actions/cache@v4
+        with:
+          # Only the download cache is saved, not node_modules: the key follows
+          # the lockfiles, so a dependency change still runs a full install.
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock', 'zen-unlimited-linux/bun.lock', 'cf-worker-proxy/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
