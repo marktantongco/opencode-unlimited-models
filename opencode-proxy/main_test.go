@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -190,8 +191,8 @@ func TestIPv4TwinUsesARecordAndKeepsHost(t *testing.T) {
 	cooldown = time.Minute
 	old := lookupIPv4
 	lookupIPv4 = func(string) (string, error) { return "203.0.113.7", nil }
-	defer func() { lookupIPv4 = old; v4Addr = "" }()
-	v4Addr = ""
+	defer func() { lookupIPv4 = old; v4Addrs = map[string]v4Entry{} }()
+	v4Addrs = map[string]v4Entry{}
 	d, _ := mk("direct", 0, 429)
 	rec := &hostRecorder{}
 	v4 := &backend{name: "direct-v4", client: &http.Client{Transport: rec}, ipv4: true}
@@ -200,6 +201,28 @@ func TestIPv4TwinUsesARecordAndKeepsHost(t *testing.T) {
 	}
 	if rec.urlHost != "203.0.113.7:443" || rec.host != "upstream.invalid" {
 		t.Fatalf("url host=%q host=%q", rec.urlHost, rec.host)
+	}
+}
+
+// Each host keeps its own cached A record, so a second upstream host cannot
+// reuse the first host's address.
+func TestIPv4CacheIsPerHost(t *testing.T) {
+	old := lookupIPv4
+	defer func() { lookupIPv4 = old; v4Addrs = map[string]v4Entry{} }()
+	v4Addrs = map[string]v4Entry{}
+	calls := map[string]int{}
+	lookupIPv4 = func(host string) (string, error) {
+		calls[host]++
+		return "203.0.113." + strconv.Itoa(len(host)), nil
+	}
+	a1, _ := upstreamIPv4("a.example")
+	b1, _ := upstreamIPv4("bb.example")
+	a2, _ := upstreamIPv4("a.example")
+	if a1 == b1 {
+		t.Fatalf("two hosts shared one cached address: %q", a1)
+	}
+	if a1 != a2 || calls["a.example"] != 1 {
+		t.Fatalf("a.example looked up %d times, got %q then %q", calls["a.example"], a1, a2)
 	}
 }
 

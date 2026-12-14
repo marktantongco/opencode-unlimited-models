@@ -80,10 +80,15 @@ func newIPv4Backend(name, proxyURL, serverName string) *backend {
 	return &backend{name: name, client: &http.Client{Transport: newBunTransport(d, false)}, ipv4: true}
 }
 
+// v4Entry is one cached A record: the address and when it was looked up.
+type v4Entry struct {
+	ip string
+	at time.Time
+}
+
 var (
 	v4Mu    sync.Mutex
-	v4Addr  string
-	v4At    time.Time
+	v4Addrs = map[string]v4Entry{} // one cached A record per upstream host
 	v4Cache = 5 * time.Minute
 	// lookupIPv4 is swapped in tests.
 	lookupIPv4 = func(host string) (string, error) {
@@ -116,21 +121,22 @@ func ipv4FirstOrder(bs []*backend) []*backend {
 	return append(append(v4, v6...), tor...)
 }
 
-// upstreamIPv4 returns an A record of host, cached for a few minutes.
+// upstreamIPv4 returns an A record of host, cached per host for a few minutes.
 func upstreamIPv4(host string) (string, error) {
 	v4Mu.Lock()
 	defer v4Mu.Unlock()
-	if v4Addr != "" && time.Since(v4At) < v4Cache {
-		return v4Addr, nil
+	cached := v4Addrs[host]
+	if cached.ip != "" && time.Since(cached.at) < v4Cache {
+		return cached.ip, nil
 	}
 	ip, err := lookupIPv4(host)
 	if err != nil {
-		if v4Addr != "" {
-			return v4Addr, nil // stale beats nothing
+		if cached.ip != "" {
+			return cached.ip, nil // stale beats nothing
 		}
 		return "", err
 	}
-	v4Addr, v4At = ip, time.Now()
+	v4Addrs[host] = v4Entry{ip: ip, at: time.Now()}
 	return ip, nil
 }
 
